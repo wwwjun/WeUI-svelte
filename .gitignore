@@ -1,0 +1,7 @@
+node_modules/
+dist/
+src/styles/themes/
+src/styles/entries/
+*.log
+.DS_Store
+.ssr-check/
