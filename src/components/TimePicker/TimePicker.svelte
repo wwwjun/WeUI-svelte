@@ -51,6 +51,8 @@
   let open = $state(false);
   // svelte-ignore state_referenced_locally
   let draft = $state(valueState.value);
+  // 最近一次 commit 的值：区分「内部 commit」（value 随之变化）与「受控父级未采纳」（value 未变，草稿拉回）
+  let committed = $state<string | null>(null);
   let inputEl = $state<HTMLInputElement | null>(null);
   let panelEl = $state<HTMLDivElement | null>(null);
 
@@ -69,7 +71,20 @@
     selected?.scrollIntoView?.({ block: "nearest" });
   });
 
+  // 草稿同步：value 变化（受控父级回写 / 非受控内部 commit）→ 草稿跟随；
+  // 受控且 commit 后 value 未变（父级未采纳）→ 拉回受控值，保证显示与受控语义一致
+  $effect(() => {
+    const v = valueState.value;
+    if (committed === null) {
+      draft = v;
+      return;
+    }
+    if (v !== committed) draft = v;
+    committed = null;
+  });
+
   function commit(next: string) {
+    committed = next;
     valueState.set(next);
     draft = next;
   }

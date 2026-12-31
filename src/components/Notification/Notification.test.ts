@@ -54,4 +54,15 @@ describe("Notification", () => {
     expect(document.getElementById("ax-notification-stack")).toBeNull();
     host.remove();
   });
+
+  it("受控只通知：父级不回写时通知保持显示", async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    render(Notification, { props: { open: true, title: "受控通知", onOpenChange } });
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "关闭通知" }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    // 受控：props.open 未变，通知仍显示
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
 });
