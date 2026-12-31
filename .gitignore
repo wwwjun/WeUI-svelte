@@ -5,3 +5,6 @@ src/styles/entries/
 *.log
 .DS_Store
 .ssr-check/
+
+# 发布 prepack 改写备份（勿提交）
+.release-file-deps.json
