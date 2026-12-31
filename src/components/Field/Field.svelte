@@ -1,14 +1,11 @@
 <script module lang="ts">
   import type { Snippet } from "svelte";
+  import { resolveFieldA11y, type FieldIds } from "@weui-skill/core";
 
   /** 文案类属性双形态：纯字符串或 snippet（富内容） */
   export type FieldContent = string | Snippet;
 
-  export interface FieldIds {
-    helperId: string;
-    errorId: string;
-    countId: string;
-  }
+  export type { FieldIds };
 
   export interface FieldProps {
     /** 关联控件的 id */
@@ -41,26 +38,15 @@
     uid: string;
   }) {
     const n = options.uid;
-    const helperId = `ax-field-helper-${n}`;
-    const errorId = `ax-field-error-${n}`;
-    const countId = `ax-field-count-${n}`;
-    const hasError = Boolean(options.error);
-    const describedBy = [
-      hasError && errorId,
-      !hasError && Boolean(options.helperText) && helperId,
-      options.over && countId,
-      options.extraDescribedBy,
-    ]
-      .filter(Boolean)
-      .join(" ");
-
-    return {
-      helperId,
-      errorId,
-      countId,
-      invalid: hasError || options.over,
-      describedBy: describedBy || undefined,
-    };
+    return resolveFieldA11y({
+      helperId: `ax-field-helper-${n}`,
+      errorId: `ax-field-error-${n}`,
+      countId: `ax-field-count-${n}`,
+      hasError: Boolean(options.error),
+      hasHelperText: Boolean(options.helperText),
+      over: options.over,
+      extraDescribedBy: options.extraDescribedBy,
+    });
   }
 </script>
 

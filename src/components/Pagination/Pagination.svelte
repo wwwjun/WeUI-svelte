@@ -1,5 +1,8 @@
 <script module lang="ts">
   import type { Snippet } from "svelte";
+  import type { PageToken } from "@weui-skill/core";
+
+  export type { PageToken };
 
   export interface PaginationProps extends Record<string, unknown> {
     total: number;
@@ -27,24 +30,6 @@
     class?: string;
   }
 
-  export type PageToken = number | "ellipsis";
-
-  /** 折叠：首尾常显，当前页与左右各两页常显，间隙用「…」 */
-  export function buildPages(current: number, count: number, foldAfter: number): PageToken[] {
-    const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-    if (count <= foldAfter) return range(1, count);
-    const keep = new Set([1, count, current - 2, current - 1, current, current + 1, current + 2]);
-    const sorted = [...keep].filter((p) => p >= 1 && p <= count).sort((a, b) => a - b);
-    const out: PageToken[] = [];
-    let prev = 0;
-    for (const p of sorted) {
-      if (p - prev > 1) out.push("ellipsis");
-      out.push(p);
-      prev = p;
-    }
-    return out;
-  }
-
   const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50];
 </script>
 
@@ -58,6 +43,7 @@
   import Dropdown from "../Dropdown/Dropdown.svelte";
   import Icon from "../Icon/Icon.svelte";
   import { cx } from "../../utils";
+  import { buildPages, clampPage, ellipsisInfo, pageCount, pageRange } from "@weui-skill/core";
 
   let {
     total,
@@ -83,11 +69,11 @@
   let jumpDraft = $state("");
 
   const size = $derived(pageSize ?? innerSize);
-  const count = $derived(Math.max(1, Math.ceil(total / size)));
-  const page = $derived(Math.min(Math.max(1, current ?? innerPage), count));
+  const count = $derived(pageCount(total, size));
+  const page = $derived(clampPage(current ?? innerPage, count));
 
   const go = (next: number, nextSize = size) => {
-    const clamped = Math.min(Math.max(1, next), Math.max(1, Math.ceil(total / nextSize)));
+    const clamped = clampPage(next, pageCount(total, nextSize));
     if (current === undefined) innerPage = clamped;
     onChange?.(clamped, nextSize);
   };
@@ -108,24 +94,13 @@
 
   const hidden = $derived(hideOnSinglePage && count <= 1);
   const tokens = $derived(buildPages(page, count, foldAfter));
-  const range = $derived<[number, number]>([
-    Math.min(total, (page - 1) * size + 1),
-    Math.min(total, page * size),
-  ]);
+  const range = $derived(pageRange(total, page, size));
   const totalNode = $derived(showTotal ? showTotal(total, range) : `共 ${total} 条`);
 
   /** 省略号渲染模型：null 表示纯省略号（不可跳），否则为可点击的快速翻页 */
   function ellipsisJump(index: number): { side: "left" | "right"; target: number; back: number; forward: number } | null {
-    const step = ellipsisStep;
-    const prev = tokens[index - 1];
-    const next = tokens[index + 1];
-    const side =
-      typeof prev === "number" && typeof next === "number" && (prev + next) / 2 > page ? "right" : "left";
-    const target = side === "left" ? Math.max(1, page - step) : Math.min(count, page + step);
-    if (step <= 0 || (side === "left" && page - step < 1) || (side === "right" && page + step > count)) {
-      return null;
-    }
-    return { side, target, back: page - target, forward: target - page };
+    const info = ellipsisInfo(tokens, index, page, count, ellipsisStep);
+    return info.canJump ? { side: info.side, target: info.target, back: info.back, forward: info.forward } : null;
   }
 
   type RenderToken =

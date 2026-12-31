@@ -1,10 +1,7 @@
 <script module lang="ts">
-  export interface TreeNode {
-    key: string;
-    title: string;
-    disabled?: boolean;
-    children?: TreeNode[];
-  }
+  import type { TreeNode } from "@weui-skill/core";
+
+  export type { TreeNode };
 
   export interface TreeProps extends Record<string, unknown> {
     data: TreeNode[];
@@ -22,66 +19,6 @@
     onExpand?: (keys: string[]) => void;
     class?: string;
   }
-
-  interface FlatNode {
-    node: TreeNode;
-    depth: number;
-    hasChildren: boolean;
-    expanded: boolean;
-  }
-
-  /**
-   * 勾选三态推导：叶子以 checked 集为准；父级「全选 = 子树叶子全勾」「半选 = 部分勾」。
-   * 归一化：父级 key 出现在集合中视作其全部叶子勾选。
-   */
-  interface CheckStates {
-    /** 叶子勾选集合（归一化后） */
-    leafChecked: Set<string>;
-    /** 全选父级 key 集合 */
-    allChecked: Set<string>;
-    /** 半选父级 key 集合 */
-    half: Set<string>;
-  }
-
-  export function computeCheckStates(data: TreeNode[], raw: Set<string>): CheckStates {
-    const leafChecked = new Set<string>();
-    const allChecked = new Set<string>();
-    const half = new Set<string>();
-    const collectLeaves = (node: TreeNode, out: Set<string>) => {
-      if (node.children?.length) for (const c of node.children) collectLeaves(c, out);
-      else out.add(node.key);
-    };
-    const walk = (nodes: TreeNode[]) => {
-      for (const node of nodes) {
-        if (node.children?.length) {
-          if (raw.has(node.key)) collectLeaves(node, leafChecked);
-          else walk(node.children);
-        } else if (raw.has(node.key)) {
-          leafChecked.add(node.key);
-        }
-      }
-    };
-    walk(data);
-    const walkStates = (nodes: TreeNode[]): { total: number; checked: number } => {
-      let total = 0;
-      let checkedCount = 0;
-      for (const node of nodes) {
-        if (node.children?.length) {
-          const sub = walkStates(node.children);
-          if (sub.total > 0 && sub.checked === sub.total) allChecked.add(node.key);
-          else if (sub.checked > 0) half.add(node.key);
-          total += sub.total;
-          checkedCount += sub.checked;
-        } else {
-          total += 1;
-          if (leafChecked.has(node.key)) checkedCount += 1;
-        }
-      }
-      return { total, checked: checkedCount };
-    };
-    walkStates(data);
-    return { leafChecked, allChecked, half };
-  }
 </script>
 
 <script lang="ts">
@@ -91,6 +28,13 @@
    */
   import Icon from "../Icon/Icon.svelte";
   import { cx } from "../../utils";
+  import {
+    computeCheckStates,
+    flattenVisibleTree,
+    toggleTreeNodeCheck,
+    type FlatTreeNode as FlatNode,
+    type TreeNode as CoreTreeNode,
+  } from "@weui-skill/core";
 
   let {
     data,
@@ -141,19 +85,7 @@
   }
 
   /** 深度优先展平可见节点 */
-  const flat = $derived.by<FlatNode[]>(() => {
-    const out: FlatNode[] = [];
-    const walk = (nodes: TreeNode[], depth: number) => {
-      for (const node of nodes) {
-        const hasChildren = Boolean(node.children?.length);
-        const nodeExpanded = hasChildren && expanded.has(node.key);
-        out.push({ node, depth, hasChildren, expanded: nodeExpanded });
-        if (nodeExpanded) walk(node.children!, depth + 1);
-      }
-    };
-    walk(data, 0);
-    return out;
-  });
+  const flat = $derived<FlatNode[]>(flattenVisibleTree(data, expanded));
 
   /** 渲染行模型：展平节点 + 三态 */
   interface TreeRow extends FlatNode {
@@ -174,36 +106,9 @@
     }),
   );
 
-  /** 收集节点子树内全部叶子 key（勾选联动用） */
-  function collectLeavesOf(node: TreeNode, out: string[]) {
-    if (node.children?.length) for (const c of node.children) collectLeavesOf(c, out);
-    else out.push(node.key);
-  }
-
-  /** 全量展开输出：叶子勾选集 + 全选父级，供受控消费方直接回传 */
-  function emitChecked(leaves: Set<string>): Set<string> {
-    const full = new Set(leaves);
-    for (const key of computeCheckStates(data, leaves).allChecked) full.add(key);
-    return full;
-  }
-
-  function toggleCheck(node: TreeNode) {
-    if (node.disabled) return;
-    const leaves = new Set(leafChecked);
-    if (node.children?.length) {
-      const subtreeLeaves: string[] = [];
-      collectLeavesOf(node, subtreeLeaves);
-      const allOn = subtreeLeaves.every((k) => leaves.has(k));
-      for (const k of subtreeLeaves) {
-        if (allOn) leaves.delete(k);
-        else leaves.add(k);
-      }
-    } else if (leaves.has(node.key)) {
-      leaves.delete(node.key);
-    } else {
-      leaves.add(node.key);
-    }
-    setChecked(emitChecked(leaves));
+  function toggleCheck(node: CoreTreeNode) {
+    const next = toggleTreeNodeCheck(data, leafChecked, node);
+    if (next) setChecked(next);
   }
 
   function handleKeyDown(event: KeyboardEvent) {

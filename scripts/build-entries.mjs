@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 按需引入入口生成（组件子路径 + 每组件聚合样式）：
+ * 按需引入入口生成（Svelte 适配层，组件子路径 + 每组件聚合样式）：
  *
  *  1) 解析 src/index.ts 的 default 导出 → 每个导出组件一条子路径导出
  *     `@weui-skill/svelte/<Name>`（package.json exports 的 types + svelte + default 三个条件）。
@@ -13,12 +13,16 @@
  * 样式依赖关系从 Svelte 组件源码的 import 推导：组件 A 渲染 B → 按需引 A 的样式时自动带上 B 的样式。
  * 依赖顺序为「先依赖后自身」，与全量风格一致，自身样式可覆盖依赖。
  *
+ * index.ts 解析与相对 import 扫描原语单一来源在 WeUI-skill/scripts/shared/entry-common.mjs；
+ * 本文件只保留 Svelte 的输出形态（entries/*.css + exports 通配 + vite 插件）。
+ *
  * 用法：node scripts/build-entries.mjs
  * 也可作为模块：import { buildEntries, readComponentExports } from "./scripts/build-entries.mjs"
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseIndexExports, scanRelativeSpecifiers } from "../../WeUI-skill/scripts/shared/entry-common.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const PKG_ROOT = join(here, "..");
@@ -34,20 +38,23 @@ const relToRoot = (abs) => toPosix(relative(PKG_ROOT, abs));
 export function readComponentExports() {
   const index = readFileSync(join(SRC, "index.ts"), "utf8");
   const out = [];
-  for (const m of index.matchAll(/^export \{ default as ([A-Za-z]\w*) \} from "\.\/([^"]+)";/gm)) {
-    out.push({ name: m[1], file: `src/${m[2]}` });
+  for (const e of parseIndexExports(index)) {
+    if (e.typeOnly || e.names.length !== 1) continue;
+    const { exported, imported } = e.names[0];
+    if (imported !== null || !/^[A-Za-z]\w*$/.test(exported)) continue;
+    out.push({ name: exported, file: `src/${e.module}` });
   }
   return out;
 }
 
-/** 一个 svelte 文件的相对 import 中实际存在的 .svelte 依赖（忽略 import type） */
+/** 一个 svelte 文件的相对 import 中实际存在的 .svelte 依赖（忽略 import type / 副作用导入） */
 function svelteDepsOf(file) {
   const abs = join(PKG_ROOT, file);
   const src = readFileSync(abs, "utf8");
   const deps = [];
-  for (const m of src.matchAll(/import\s+(type\s+)?[^;]*?from\s+["'](\.[^"']+)["']/g)) {
-    if (m[1]) continue;
-    const base = join(dirname(abs), m[2]);
+  for (const { spec, sideEffect } of scanRelativeSpecifiers(src)) {
+    if (sideEffect) continue;
+    const base = join(dirname(abs), spec);
     const cand = base.endsWith(".svelte") ? base : `${base}.svelte`;
     if (existsSync(cand)) {
       const rel = relToRoot(cand);

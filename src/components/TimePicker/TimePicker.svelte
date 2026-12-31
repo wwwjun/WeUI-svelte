@@ -12,18 +12,6 @@
     id?: string;
     class?: string;
   }
-
-  const pad2 = (n: number) => String(n).padStart(2, "0");
-
-  /** 校验并规范化「HH:mm」；非法返回 null */
-  export function normalizeTime(text: string): string | null {
-    const m = /^(\d{1,2}):(\d{1,2})$/.exec(text.trim());
-    if (!m) return null;
-    const h = Number(m[1]);
-    const s = Number(m[2]);
-    if (h > 23 || s > 59) return null;
-    return `${pad2(h)}:${pad2(s)}`;
-  }
 </script>
 
 <script lang="ts">
@@ -35,6 +23,7 @@
   import Floating from "../Floating.svelte";
   import { useControllableState } from "../_controllable.svelte";
   import { cx } from "../../utils";
+  import { buildTimeColumns, normalizeTime, timeParts } from "@weui-skill/core";
 
   let {
     value: valueProp,
@@ -65,11 +54,13 @@
   let inputEl = $state<HTMLInputElement | null>(null);
   let panelEl = $state<HTMLDivElement | null>(null);
 
-  const hours = $derived(Array.from({ length: 24 }, (_, i) => pad2(i)));
-  const minutes = $derived(Array.from({ length: Math.ceil(60 / minuteStep) }, (_, i) => pad2((i * minuteStep) % 60)));
+  const columns = $derived(buildTimeColumns(minuteStep));
+  const hours = $derived(columns.hours);
+  const minutes = $derived(columns.minutes);
 
-  const hour = $derived(valueState.value.split(":")[0] ?? "00");
-  const minute = $derived(valueState.value.split(":")[1] ?? "00");
+  const parts = $derived(timeParts(valueState.value));
+  const hour = $derived(parts.hour);
+  const minute = $derived(parts.minute);
 
   // 面板打开时把选中项滚到可视区（jsdom 无 scrollIntoView，跳过）
   $effect(() => {

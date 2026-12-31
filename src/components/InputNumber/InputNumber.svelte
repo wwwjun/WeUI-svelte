@@ -29,6 +29,7 @@
    */
   import Icon from "../Icon/Icon.svelte";
   import { cx } from "../../utils";
+  import { clampNumber, numberBounds } from "@weui-skill/core";
 
   let {
     value: valueProp,
@@ -54,11 +55,7 @@
   let inputEl = $state<HTMLInputElement | null>(null);
 
   function clamp(next: number): number {
-    let out = next;
-    if (min !== undefined) out = Math.max(min, out);
-    if (max !== undefined) out = Math.min(max, out);
-    // 精度
-    return Number(out.toFixed(precision));
+    return clampNumber(next, { min, max, precision });
   }
 
   // svelte-ignore state_referenced_locally
@@ -84,8 +81,9 @@
     onChange?.(next);
   }
 
-  const atMin = $derived(current !== undefined && min !== undefined && current <= min);
-  const atMax = $derived(current !== undefined && max !== undefined && current >= max);
+  const bounds = $derived(numberBounds(current, min, max));
+  const atMin = $derived(bounds.atMin);
+  const atMax = $derived(bounds.atMax);
 
   // 外部值变化时同步显示（不 remount，保持焦点）
   $effect(() => {
