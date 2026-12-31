@@ -40,7 +40,7 @@ export const formDocs: Record<string, DocEntry> = {
     id: "rate",
     title: "Rate",
     subtitle: "评分",
-    description: "5 个线描图形 + 文字结果；←/→ 调整；自定义文字渲染。",
+    description: "5 个线描图形 + 文字结果；←/→ 调整；悬停预览；自定义文字渲染。",
     demos: RateDemos,
     api: [
       {
