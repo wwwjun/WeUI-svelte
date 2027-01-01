@@ -1,7 +1,8 @@
 {
   "name": "@weui-skill/svelte",
   "version": "0.1.0",
-  "description": "宋代美学风格的 Svelte 组件库：对齐 @weui-skill/react 的 68 个导出组件，覆盖规范 58 类契约，样式只引用语义 token，换风格只换主题文件。",
+  "description": "宋代美学风格的 Svelte 组件库：对齐 @weui-skill/react 的 68 个导出组件，覆盖规范 58 类契约，样式只引用语义 token，换风格只换主题文件；在线文档：https://wwwjun.github.io/WeUI-svelte/",
+  "homepage": "https://wwwjun.github.io/WeUI-svelte/",
   "type": "module",
   "license": "UNLICENSED",
   "repository": {

@@ -3,6 +3,13 @@
 > React 版 [`../WeUI-react`](../WeUI-react) 的 Svelte 5 + runes 全量移植：**68 个导出组件与 React 版一一对应**，CSS 原样复用（不重写样式），逻辑层按 Svelte 组件模型重写。
 > 样式只引用语义 token，换风格只换主题文件；深浅模式只换 token 值，不改布局、间距、字号与结构。
 
+## 在线文档
+
+- **在线地址（GitHub Pages）**：https://wwwjun.github.io/WeUI-svelte/ （推送 main 后由 `.github/workflows/docs.yml` 自动构建部署）
+- **WeUI 生态总览**：https://wwwjun.github.io/WeUI-skill/ （与 React / Vue / Core / Styles / Skill 一页切换）
+
+文档站源码在 `docs/`（Vite 独立应用）：`npm run docs` 本地开发（http://localhost:5173），`npm run docs:build` 构建到 `docs/dist/`（静态部署）；演示直接引用 `src/` 组件源码实时渲染。
+
 ## 安装与用法
 
 包名 `@weui-skill/svelte`（尚未发布到 npm，可在仓库内开发与构建）。组件不自带样式，需要引入组件样式和一份主题文件；深浅切换只需在 `<html>` 上改 `data-theme`：
