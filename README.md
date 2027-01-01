@@ -5,10 +5,10 @@
 
 ## 在线文档
 
-- **在线地址（GitHub Pages）**：https://wwwjun.github.io/WeUI-svelte/ （推送 main 后由 `.github/workflows/docs.yml` 自动构建部署）
+- **在线地址（GitHub Pages）**：https://wwwjun.github.io/WeUI-svelte/ （推送 main 后由 `.github/workflows/docs.yml` 部署 `site/`）
 - **WeUI 生态总览**：https://wwwjun.github.io/WeUI-skill/ （与 React / Vue / Core / Styles / Skill 一页切换）
 
-文档站源码在 `docs/`（Vite 独立应用）：`npm run docs` 本地开发（http://localhost:5173），`npm run docs:build` 构建到 `docs/dist/`（静态部署）；演示直接引用 `src/` 组件源码实时渲染。
+文档站源码在 `docs/`（Vite 独立应用）：`npm run docs` 本地开发（http://localhost:5173），`npm run docs:build` 构建到 `docs/dist/`（静态部署）；GitHub Pages 版用 `DOCS_BASE=/WeUI-svelte/ npm run docs:build` 构建后同步到 `site/` 提交，推送 main 由 `.github/workflows/docs.yml` 部署。演示直接引用 `src/` 组件源码实时渲染。
 
 ## 安装与用法
 
