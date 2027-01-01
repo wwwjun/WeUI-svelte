@@ -77,9 +77,10 @@
     onChange: (next) => onOpenChange?.(next),
   });
 
+  // 自动关闭走 close()，与手动关闭同一条回调路径（onClose 不漏发）；duration=0 不自动关闭
   $effect(() => {
-    if (!openState.value) return;
-    const timer = window.setTimeout(() => openState.set(false), duration);
+    if (!openState.value || duration <= 0) return;
+    const timer = window.setTimeout(() => close(), duration);
     return () => window.clearTimeout(timer);
   });
 
